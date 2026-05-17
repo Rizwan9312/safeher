@@ -18,7 +18,7 @@ export const TrustedCircleScreen = () => {
 
   const handleAddContact = async () => {
     if (newName && newPhone) {
-      await addContact({ name: newName, phone: newPhone });
+      await addContact({ name: newName, phone: newPhone, priority: trustedContacts.length + 1 });
       setNewName('');
       setNewPhone('');
       setIsAddModalVisible(false);

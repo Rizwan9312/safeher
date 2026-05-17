@@ -4,6 +4,7 @@ export interface UserDocument {
   name: string;
   bloodGroup?: string;
   medicalNotes?: string;
+  avatarUrl?: string;
   premiumStatus: 'free' | 'premium';
   createdAt: string;
 }

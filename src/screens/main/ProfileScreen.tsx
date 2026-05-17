@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Modal, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, Modal, TouchableOpacity, Alert } from 'react-native';
 import { Text } from '../../components/ui/Text';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
 import { DrawerParamList } from '../../types/navigation';
+import * as ImagePicker from 'expo-image-picker';
 
 export const ProfileScreen = () => {
   const theme = useTheme();
@@ -33,6 +34,67 @@ export const ProfileScreen = () => {
     setIsEditModalVisible(false);
   };
 
+  const handleTakePhoto = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Denied', 'Camera permission is required to take a photo.');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: 'images',
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const selectedUri = result.assets[0].uri;
+      await updateProfile({ avatarUrl: selectedUri });
+    }
+  };
+
+  const handlePickFromLibrary = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission Denied', 'Media library permission is required to choose a photo.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const selectedUri = result.assets[0].uri;
+      await updateProfile({ avatarUrl: selectedUri });
+    }
+  };
+
+  const handleSelectPhoto = () => {
+    Alert.alert(
+      'Profile Photo',
+      'Choose an option to update your profile photo',
+      [
+        {
+          text: 'Take Photo',
+          onPress: handleTakePhoto,
+        },
+        {
+          text: 'Choose from Library',
+          onPress: handlePickFromLibrary,
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaWrapper>
       <ScrollView style={styles.container} contentContainerStyle={{ padding: 24, paddingBottom: 100 }}>
@@ -44,8 +106,13 @@ export const ProfileScreen = () => {
         </View>
 
         <View style={styles.profileHeader}>
-          <Avatar initials={userProfile?.name || ''} size={80} />
-          <View style={{ marginLeft: 16 }}>
+          <TouchableOpacity onPress={handleSelectPhoto} activeOpacity={0.8} style={styles.avatarContainer}>
+            <Avatar initials={userProfile?.name || ''} uri={userProfile?.avatarUrl} size={80} />
+            <View style={[styles.cameraIconContainer, { backgroundColor: theme.colors.primary, borderColor: theme.colors.card }]}>
+              <Text style={styles.cameraIcon}>📷</Text>
+            </View>
+          </TouchableOpacity>
+          <View style={{ marginLeft: 16, flex: 1 }}>
             <Text variant="h2">{userProfile?.name}</Text>
             <Text variant="body" color={theme.colors.textSecondary}>{userProfile?.phone}</Text>
             {userProfile?.premiumStatus === 'premium' && (
@@ -107,6 +174,18 @@ export const ProfileScreen = () => {
           <View style={styles.modalOverlay}>
             <View style={[styles.modalContent, { backgroundColor: theme.colors.card }]}>
               <Text variant="h2" style={{ marginBottom: 20 }}>Edit Profile</Text>
+
+              <View style={{ alignItems: 'center', marginBottom: 20 }}>
+                <TouchableOpacity onPress={handleSelectPhoto} activeOpacity={0.8} style={styles.avatarContainer}>
+                  <Avatar initials={userProfile?.name || ''} uri={userProfile?.avatarUrl} size={100} />
+                  <View style={[styles.cameraIconContainer, { backgroundColor: theme.colors.primary, borderColor: theme.colors.card }]}>
+                    <Text style={styles.cameraIcon}>📷</Text>
+                  </View>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleSelectPhoto} style={{ marginTop: 8 }}>
+                  <Text variant="caption" color={theme.colors.primary}>Change Profile Photo</Text>
+                </TouchableOpacity>
+              </View>
               
               <Input
                 label="Full Name"
@@ -169,6 +248,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 32,
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  cameraIconContainer: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1.41,
+  },
+  cameraIcon: {
+    fontSize: 11,
   },
   badge: {
     paddingHorizontal: 8,

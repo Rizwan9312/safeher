@@ -1,16 +1,17 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import { View, StyleSheet, ViewStyle, Image } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Text } from './Text';
 
 interface AvatarProps {
   initials: string;
+  uri?: string;
   isOnline?: boolean;
   size?: number;
   style?: ViewStyle;
 }
 
-export const Avatar: React.FC<AvatarProps> = ({ initials, isOnline = false, size = 48, style }) => {
+export const Avatar: React.FC<AvatarProps> = ({ initials, uri, isOnline = false, size = 48, style }) => {
   const theme = useTheme();
 
   return (
@@ -26,9 +27,20 @@ export const Avatar: React.FC<AvatarProps> = ({ initials, isOnline = false, size
         style,
       ]}
     >
-      <Text variant="body" style={{ fontWeight: '600', color: theme.colors.primaryDark }}>
-        {initials.substring(0, 2).toUpperCase()}
-      </Text>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+          }}
+        />
+      ) : (
+        <Text variant="body" style={{ fontWeight: '600', color: theme.colors.primaryDark, fontSize: size * 0.35 }}>
+          {initials.substring(0, 2).toUpperCase()}
+        </Text>
+      )}
       {isOnline && (
         <View
           style={[
